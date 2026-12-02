@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 Gestor de Presentes</title>
+
+<style>
+:root{
+ --bg:#0f172a;
+ --card:#1e293b;
+ --input:#334155;
+ --text:#f8fafc;
+ --muted:#94a3b8;
+ --gold:#f59e0b;
+ --green:#22c55e;
+ --red:#ef4444;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ background:var(--bg);
+ color:var(--text);
+ padding:20px;
+}
+
+h1{margin-bottom:5px}
+
+.subtitle{
+ color:var(--muted);
+ margin-bottom:20px;
+}
+
+.dashboard{
+ background:linear-gradient(135deg,#1e293b,#334155);
+ border-radius:20px;
+ padding:20px;
+ margin-bottom:20px;
+}
+
+.total{
+ font-size:40px;
+ font-weight:bold;
+}
+
+.bar{
+ background:#475569;
+ height:10px;
+ border-radius:999px;
+ overflow:hidden;
+ margin-top:10px;
+}
+
+.fill{
+ background:var(--gold);
+ width:0%;
+ height:100%;
+ transition:.3s;
+}
+
+.stats{
+ display:flex;
+ gap:10px;
+ margin-top:15px;
+}
+
+.stat{
+ flex:1;
+ background:rgba(255,255,255,.06);
+ border-radius:12px;
+ padding:12px;
+}
+
+.form{
+ background:var(--card);
+ border-radius:20px;
+ padding:20px;
+ margin-bottom:20px;
+}
+
+input,select{
+ width:100%;
+ padding:14px;
+ margin-bottom:10px;
+ border:none;
+ border-radius:12px;
+ background:var(--input);
+ color:white;
+}
+
+button{
+ width:100%;
+ padding:14px;
+ border:none;
+ border-radius:12px;
+ background:var(--gold);
+ color:black;
+ font-weight:bold;
+}
+
+.card{
+ background:var(--card);
+ border-radius:16px;
+ padding:15px;
+ margin-bottom:10px;
+}
+
+.estado{
+ display:inline-block;
+ padding:4px 10px;
+ border-radius:20px;
+ font-size:12px;
+ margin-top:8px;
+}
+
+.ok{background:var(--green)}
+.todo{background:var(--red)}
+.idea{background:#64748b}
+
+.delete{
+ margin-top:10px;
+ background:var(--red);
+ color:white;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎄 Natal 2026</h1>
+<div class="subtitle">Gestor de Presentes</div>
+
+<div class="dashboard">
+ <div>Disponível</div>
+ <div class="total">€ <span id="disponivel">0.00</span></div>
+
+ <div class="bar">
+   <div class="fill" id="progress"></div>
+ </div>
+
+ <div class="stats">
+   <div class="stat">
+      <strong id="orcamento">0€</strong><br>
+      Orçamento
+   </div>
+
+   <div class="stat">
+      <strong id="gasto">0€</strong><br>
+      Gasto
+   </div>
+ </div>
+</div>
+
+<div class="form">
+
+ <input id="nome" placeholder="Pessoa">
+
+ <input id="presente" placeholder="Presente">
+
+ <input id="orc" type="number" placeholder="Orçamento (€)">
+
+ <input id="valor" type="number" placeholder="Valor gasto (€)">
+
+ <select id="estado">
+   <option>Ideia</option>
+   <option>A Comprar</option>
+   <option>Comprado</option>
+   <option>Embrulhado</option>
+   <option>Entregue</option>
+ </select>
+
+ <button id="btnAdicionar">
+   Adicionar Presente
+ </button>
+
+</div>
+
+<div id="lista"></div>
+
+<script>
+
+const STORAGE="natal_presentes";
+
+let presentes=
+JSON.parse(localStorage.getItem(STORAGE)||"[]");
+
+function guardar(){
+ localStorage.setItem(
+   STORAGE,
+   JSON.stringify(presentes)
+ );
+}
+
+function atualizarResumo(){
+
+ let orc=0;
+ let gasto=0;
+
+ presentes.forEach(p=>{
+   orc += Number(p.orc||0);
+   gasto += Number(p.valor||0);
+ });
+
+ document.getElementById('orcamento').textContent =
+   orc.toFixed(2) + "€";
+
+ document.getElementById('gasto').textContent =
+   gasto.toFixed(2) + "€";
+
+ document.getElementById('disponivel').textContent =
+   (orc-gasto).toFixed(2);
+
+ let pct=0;
+
+ if(orc>0){
+   pct=(gasto/orc)*100;
+ }
+
+ document.getElementById('progress').style.width =
+   Math.min(pct,100)+"%";
+}
+
+function classeEstado(e){
+
+ if(
+   e==="Comprado" ||
+   e==="Embrulhado" ||
+   e==="Entregue"
+ ){
+   return "ok";
+ }
+
+ if(e==="A Comprar"){
+   return "todo";
+ }
+
+ return "idea";
+}
+
+function render(){
+
+ const lista =
+ document.getElementById("lista");
+
+ lista.innerHTML="";
+
+ presentes.forEach((p,index)=>{
+
+  lista.innerHTML += `
+   <div class="card">
+
+      <strong>${p.nome}</strong><br>
+
+      ${p.presente}<br>
+
+      ${p.valor}€ de ${p.orc}€
+
+      <br>
+
+      <span class="estado ${classeEstado(p.estado)}">
+         ${p.estado}
+      </span>
+
+      <button class="delete"
+      onclick="remover(${index})">
+      Remover
+      </button>
+
+   </div>`;
+ });
+
+ atualizarResumo();
+}
+
+function remover(index){
+
+ presentes.splice(index,1);
+
+ guardar();
+
+ render();
+}
+
+document
+.getElementById("btnAdicionar")
+.addEventListener("click",function(){
+
+ const nome=
+ document.getElementById("nome").value.trim();
+
+ if(!nome){
+   alert("Indique uma pessoa.");
+   return;
+ }
+
+ presentes.push({
+
+   nome:nome,
+
+   presente:
+   document.getElementById("presente").value,
+
+   orc:
+   Number(document.getElementById("orc").value||0),
+
+   valor:
+   Number(document.getElementById("valor").value||0),
+
+   estado:
+   document.getElementById("estado").value
+
+ });
+
+ guardar();
+
+ document.getElementById("nome").value="";
+ document.getElementById("presente").value="";
+ document.getElementById("orc").value="";
+ document.getElementById("valor").value="";
+
+ render();
+
+});
+
+render();
+
+</script>
+
+</body>
+</html>
